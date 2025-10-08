@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="spawn_pose" default="-x -6.68 -y -5.1 -z 0.1 -R 0.0 -P 0.0 -Y 0.0" doc="Anscer AMR spawn point in the simulation"/>
+  <arg name="model_name" default="anscer_amr" doc="Name for the AGV model" />
+  <arg name="limited" default="true" doc="If true, limits joint range [-PI, PI] on all joints." /> 
+  <arg name="paused" default="false" doc="Starts gazebo in paused mode" /> 
+  <arg name="gui" default="true" doc="Starts gazebo gui" />
+  <arg name="transmission_hw_interface" default="hardware_interface/PositionJointInterface" />
+
+  <!-- Robot description parameter -->
+  <param name="robot_description" 
+         command="xacro '$(find geoff)/urdf/combined.urdf.xacro' transmission_hw_interface:=$(arg transmission_hw_interface)" />
+
+
+  <!-- Start Gazebo with empty world -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(find anscer_gazebo)/worlds/anscer.world"/>
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui" value="true"/>
+    <arg name="headless" value="false"/>
+    <arg name="debug" value="false"/>
+  </include>
+        
+  <node name="spawn_amr_model" pkg="gazebo_ros" type="spawn_model" args="-param robot_description -urdf $(arg spawn_pose) -model $(arg model_name)" respawn="false" output="screen"/>
+  
+  <include file="$(find ur_gazebo)/launch/controller_utils.launch"/>
+  <rosparam file="$(find ur_gazebo)/controller/arm_controller_ur5.yaml" command="load"/>
+  <node name="arm_controller_spawner" pkg="controller_manager" type="controller_manager" args="spawn arm_controller" respawn="false" output="screen"/>
+   
+</launch>
